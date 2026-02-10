@@ -1,14 +1,16 @@
 <?php
+// Get variables from Railway environment, or use defaults for XAMPP
+$serverName = getenv('DB_HOST') ?: "localhost";
+$userName   = getenv('DB_USER') ?: "root";
+$password   = getenv('DB_PASSWORD') ?: "";
+$dbName     = getenv('DB_NAME') ?: "agroculture";
+$port       = getenv('DB_PORT') ?: "3306";
 
-    $serverName = "localhost:3306";
-    $userName = "root";
-    $password = "";
-    $dbName = "agroculture";
+// Create connection
+$conn = mysqli_connect($serverName, $userName, $password, $dbName, $port);
 
-    $conn = mysqli_connect($serverName, $userName, $password, $dbName);
-    if (!$conn)
-    {
-        die("Connection failed: " . mysqli_connect_error());
-    }
-
+// Check connection
+if (!$conn) {
+    die("Connection failed: " . mysqli_connect_error());
+}
 ?>
