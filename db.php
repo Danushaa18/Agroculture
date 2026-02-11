@@ -1,16 +1,28 @@
 <?php
-// Get variables from Railway environment, or use defaults for XAMPP
-$serverName = getenv('DB_HOST') ?: "localhost";
-$userName   = getenv('DB_USER') ?: "root";
-$password   = getenv('DB_PASSWORD') ?: "";
-$dbName     = getenv('DB_NAME') ?: "agroculture";
-$port       = getenv('DB_PORT') ?: "3306";
 
-// Create connection
-$conn = mysqli_connect($serverName, $userName, $password, $dbName, $port);
+    // Use environment variables for Wasmer.io deployment, fallback to local values
+    $serverName = getenv('DB_HOST') ? getenv('DB_HOST') : "localhost";
+    $userName = getenv('DB_USERNAME') ? getenv('DB_USERNAME') : "root";
+    $password = getenv('DB_PASSWORD') ? getenv('DB_PASSWORD') : "";
+    $dbName = getenv('DB_NAME') ? getenv('DB_NAME') : "agroculture";
+    $dbPort = getenv('DB_PORT') ? getenv('DB_PORT') : 3306;
 
-// Check connection
-if (!$conn) {
-    die("Connection failed: " . mysqli_connect_error());
-}
+    // Log database connection parameters (without password)
+    error_log("DB Connection Attempt - Host: " . $serverName . ", Port: " . $dbPort . ", Database: " . $dbName . ", Username: " . $userName);
+    error_log("DB Environment Variables - DB_HOST: " . (getenv('DB_HOST') ? 'SET' : 'NOT SET') . ", DB_USERNAME: " . (getenv('DB_USERNAME') ? 'SET' : 'NOT SET') . ", DB_NAME: " . (getenv('DB_NAME') ? 'SET' : 'NOT SET') . ", DB_PORT: " . (getenv('DB_PORT') ? 'SET' : 'NOT SET'));
+
+    $conn = mysqli_connect($serverName, $userName, $password, $dbName, $dbPort);
+    if (!$conn)
+    {
+        $error_msg = "Connection failed: " . mysqli_connect_error();
+        error_log("DB Connection ERROR: " . $error_msg);
+        error_log("DB Connection Details - Host: " . $serverName . ", Port: " . $dbPort . ", Database: " . $dbName);
+        die($error_msg);
+    }
+    else
+    {
+        error_log("DB Connection SUCCESS - Connected to database: " . $dbName . " on " . $serverName . ":" . $dbPort);
+        error_log("DB Connection Info - Server Info: " . mysqli_get_server_info($conn));
+    }
+
 ?>

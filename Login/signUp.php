@@ -1,17 +1,35 @@
 <?php
     session_start();
 
-if ($_SERVER["REQUEST_METHOD"] == "POST")
+// Define dataFilter function first
+function dataFilter($data)
 {
+	$data = trim($data);
+ 	$data = stripslashes($data);
+	$data = htmlspecialchars($data);
+  	return $data;
+}
+
+// If accessed directly (GET request), redirect to home page
+if ($_SERVER["REQUEST_METHOD"] != "POST")
+{
+    header("location: /index.php");
+    exit();
+}
+
+// Process POST request (we know it's POST at this point since we exit above if not)
 	$name = dataFilter($_POST['name']);
 	$mobile = dataFilter($_POST['mobile']);
 	$user = dataFilter($_POST['uname']);
 	$email = dataFilter($_POST['email']);
-	$pass =	dataFilter(password_hash($_POST['pass'], PASSWORD_BCRYPT));
+	// Use 'password' field from form, fallback to 'pass' for compatibility
+	$password_input = isset($_POST['password']) ? $_POST['password'] : (isset($_POST['pass']) ? $_POST['pass'] : '');
+	$pass =	dataFilter(password_hash($password_input, PASSWORD_BCRYPT));
 	$hash = dataFilter( md5( rand(0,1000) ) );
 	$category = dataFilter($_POST['category']);
     $addr = dataFilter($_POST['addr']);
-    $user_type = dataFilter($_POST['user_type']);
+    // Set user_type based on category if not provided
+    $user_type = isset($_POST['user_type']) ? dataFilter($_POST['user_type']) : ($category == 1 ? 'farmer' : 'buyer');
 	$_SESSION['Email'] = $email;
     $_SESSION['Name'] = $name;
     $_SESSION['Password'] = $pass;  
@@ -22,17 +40,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
     $_SESSION['Addr'] = $addr;
     $_SESSION['Rating'] = 0;
     $_SESSION['user_Type'] = $user_type;
-}
 
+	require '../db.php';
 
-require '../db.php';
-
-$length = strlen($mobile);
+	$length = strlen($mobile);
 
 if($length != 10)
 {
 	$_SESSION['message'] = "Invalid Mobile Number !!!";
-	header("location: error.php");
+	header("location: /Login/error.php");
 	die();
 }
 
@@ -40,13 +56,16 @@ if($category == 1)
 {
     $sql = "SELECT * FROM farmer WHERE femail='$email'";
 
-    $result = mysqli_query($conn, "SELECT * FROM farmer WHERE femail='$email'") or die($mysqli->error());
+    $result = mysqli_query($conn, "SELECT * FROM farmer WHERE femail='$email'");
+    if (!$result) {
+        die("Error: " . mysqli_error($conn));
+    }
 
     if ($result->num_rows > 0 )
     {
         $_SESSION['message'] = "User with this email already exists!";
         //echo $_SESSION['message'];
-        header("location: error.php");
+        header("location: /Login/error.php");
     }
     else
     {
@@ -95,13 +114,13 @@ if($category == 1)
 
             //$check = mail( $to, $subject, $message_body );
 
-            header("location: profile.php");
+            header("location: /Login/profile.php");
     	}
     	else
     	{
     	    //echo "Error: " . $sql . "<br>" . mysqli_error($conn);
     	    $_SESSION['message'] = "Registration failed!";
-            header("location: error.php");
+            header("location: /Login/error.php");
     	}
     }
 }
@@ -110,13 +129,16 @@ else
 {
     $sql = "SELECT * FROM buyer WHERE bemail='$email'";
 
-    $result = mysqli_query($conn, "SELECT * FROM buyer WHERE bemail='$email'") or die($mysqli->error());
+    $result = mysqli_query($conn, "SELECT * FROM buyer WHERE bemail='$email'");
+    if (!$result) {
+        die("Error: " . mysqli_error($conn));
+    }
 
     if ($result->num_rows > 0 )
     {
         $_SESSION['message'] = "User with this email already exists!";
         //echo $_SESSION['message'];
-        header("location: error.php");
+        header("location: /Login/error.php");
     }
     else
     {
@@ -151,23 +173,14 @@ else
 
             //$check = mail( $to, $subject, $message_body );
 
-            header("location: success.php");
+            header("location: /Login/success.php");
     	}
     	else
     	{
     	    //echo "Error: " . $sql . "<br>" . mysqli_error($conn);
     	    $_SESSION['message'] = "Registration not successfull!";
-            header("location: error.php");
+            header("location: /Login/error.php");
     	}
     }
 }
-
-function dataFilter($data)
-{
-	$data = trim($data);
- 	$data = stripslashes($data);
-	$data = htmlspecialchars($data);
-  	return $data;
-}
-
 ?>
